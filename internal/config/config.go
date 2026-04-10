@@ -3,9 +3,19 @@ package config
 import (
 	"os"
 	"strconv"
+
+	"github.com/joho/godotenv"
 )
 
 // Config 从环境变量加载；敏感项不入代码库。
+//
+// 配置导入方式：
+//   1) 导出环境变量（HTTP_ADDR、DATABASE_DSN、LOG_LEVEL 等）后启动进程；
+//   2) 或在 backend 目录放置 .env（勿提交），启动时 Load() 会尝试 godotenv.Load() 将其载入环境。
+//
+// MySQL DATABASE_DSN 示例：
+//
+//	cpuser:cppass@tcp(127.0.0.1:3306)/cpagent?charset=utf8mb4&parseTime=True&loc=Local
 type Config struct {
 	HTTPAddr    string
 	DatabaseDSN string
@@ -13,9 +23,11 @@ type Config struct {
 }
 
 func Load() Config {
+	_ = godotenv.Load()
+
 	return Config{
 		HTTPAddr:    getEnv("HTTP_ADDR", ":8080"),
-		DatabaseDSN: os.Getenv("DATABASE_DSN"),
+		DatabaseDSN: getEnv("DATABASE_DSN", ""),
 		LogLevel:    getEnv("LOG_LEVEL", "info"),
 	}
 }

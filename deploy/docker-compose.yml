@@ -1,19 +1,22 @@
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8.4
     environment:
-      POSTGRES_USER: cpuser
-      POSTGRES_PASSWORD: cppass
-      POSTGRES_DB: cpagent
+      MYSQL_USER: cpuser
+      MYSQL_PASSWORD: cppass
+      MYSQL_DATABASE: cpgen_agent
+      MYSQL_ROOT_PASSWORD: rootpass
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cpuser -d cpagent"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpass"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 20s
 
   api:
     build:
@@ -23,10 +26,10 @@ services:
       - "8080:8080"
     environment:
       HTTP_ADDR: ":8080"
-      DATABASE_DSN: "host=postgres user=cpuser password=cppass dbname=cpagent port=5432 sslmode=disable"
+      DATABASE_DSN: "cpuser:cppass@tcp(mysql:3306)/cpagent?charset=utf8mb4&parseTime=True&loc=Local"
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
 
 volumes:
-  pgdata:
+  mysqldata:

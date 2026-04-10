@@ -23,7 +23,7 @@ func main() {
 		Level: slog.LevelInfo,
 	}))
 
-	db, err := repository.OpenPostgres(cfg.DatabaseDSN)
+	db, err := repository.OpenMySQL(cfg.DatabaseDSN)
 	if err != nil {
 		log.Error("database open failed", "err", err)
 		os.Exit(1)
