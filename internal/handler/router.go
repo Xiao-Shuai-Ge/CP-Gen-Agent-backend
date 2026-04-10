@@ -11,5 +11,6 @@ func RegisterRoutes(r *gin.Engine, app *service.App) {
 	{
 		v1.GET("/health", healthHandler(app))
 		v1.POST("/problems", createProblemHandler(app))
+		v1.POST("/sandbox/run", runSandboxHandler(app))
 	}
 }

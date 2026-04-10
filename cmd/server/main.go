@@ -37,7 +37,16 @@ func main() {
 	}
 
 	probStore := repository.NewGormProblemStore(db)
-	sbx := sandbox.Stub{}
+	var sbx sandbox.Sandbox = sandbox.Stub{}
+	if cfg.SandboxImage != "" {
+		d, err := sandbox.NewDocker(cfg.SandboxImage, cfg.SandboxMaxConcurrent)
+		if err != nil {
+			log.Error("sandbox init failed", "image", cfg.SandboxImage, "err", err)
+			os.Exit(1)
+		}
+		sbx = d
+		log.Info("sandbox enabled", "image", cfg.SandboxImage, "max_concurrent", cfg.SandboxMaxConcurrent)
+	}
 	appSvc := service.New(log, probStore, sbx)
 
 	if lvl != slog.LevelDebug {

@@ -8,3 +8,7 @@ type Stub struct{}
 func (Stub) Run(_ context.Context, _ RunSpec) (RunResult, error) {
 	return RunResult{}, ErrNotImplemented
 }
+
+func (Stub) RunProgram(_ context.Context, _ ProgramSpec) (ProgramResult, error) {
+	return ProgramResult{}, ErrNotImplemented
+}

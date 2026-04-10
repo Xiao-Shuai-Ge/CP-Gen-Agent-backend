@@ -22,11 +22,16 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+    user: "0:0"
     ports:
       - "8080:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     environment:
       HTTP_ADDR: ":8080"
       DATABASE_DSN: "cpuser:cppass@tcp(mysql:3306)/cpagent?charset=utf8mb4&parseTime=True&loc=Local"
+      SANDBOX_IMAGE: "cp-gen-agent-sandbox:latest"
+      SANDBOX_MAX_CONCURRENT: "8"
     depends_on:
       mysql:
         condition: service_healthy

@@ -24,15 +24,21 @@ type Config struct {
 	HTTPAddr    string
 	DatabaseDSN string
 	LogLevel    string
+
+	// SandboxImage 非空时启用 Docker 沙箱（需本机或挂载 docker.sock 后可用 docker CLI）。
+	SandboxImage         string
+	SandboxMaxConcurrent int64
 }
 
 func Load() Config {
 	_ = godotenv.Load()
 
 	return Config{
-		HTTPAddr:    getEnv("HTTP_ADDR", ":8080"),
-		DatabaseDSN: getEnv("DATABASE_DSN", ""),
-		LogLevel:    getEnv("LOG_LEVEL", "info"),
+		HTTPAddr:             getEnv("HTTP_ADDR", ":8080"),
+		DatabaseDSN:          getEnv("DATABASE_DSN", ""),
+		LogLevel:             getEnv("LOG_LEVEL", "info"),
+		SandboxImage:         getEnv("SANDBOX_IMAGE", ""),
+		SandboxMaxConcurrent: getEnvInt64("SANDBOX_MAX_CONCURRENT", 8),
 	}
 }
 
@@ -41,6 +47,18 @@ func getEnv(key, def string) string {
 		return v
 	}
 	return def
+}
+
+func getEnvInt64(key string, def int64) int64 {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return def
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
 }
 
 // SlogLevel 将 LOG_LEVEL 字符串映射为 slog 级别；无法识别时返回 Info。

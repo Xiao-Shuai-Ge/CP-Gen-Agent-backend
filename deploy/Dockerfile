@@ -7,9 +7,9 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
-# Run
+# Run（含 docker-cli：compose 挂载 docker.sock 时用于沙箱；生产可改用 rootless 或侧车）
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates tzdata docker-cli
 WORKDIR /app
 COPY --from=builder /out/server ./server
 USER nobody
