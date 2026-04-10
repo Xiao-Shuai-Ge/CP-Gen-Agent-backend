@@ -1,0 +1,2 @@
+-- Placeholder: add DDL when stabilizing schema alongside Gorm models in internal/domain.
+-- Suggested runners: golang-migrate (migrate CLI) or goose.

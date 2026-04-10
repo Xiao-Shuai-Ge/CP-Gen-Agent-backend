@@ -1,0 +1,8 @@
+/bin/
+*.exe
+*.test
+*.out
+vendor/
+.env
+.env.local
+*.log
