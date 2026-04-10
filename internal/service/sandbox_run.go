@@ -34,15 +34,17 @@ type RunSandboxCodeInput struct {
 
 // RunSandboxCodeOutput 沙箱运行结果（与 sandbox.ProgramResult 对齐的 JSON 友好形态）。
 type RunSandboxCodeOutput struct {
-	Verdict       string `json:"verdict"`
-	ExitCode      int    `json:"exit_code"`
-	OOMKilled     bool   `json:"oom_killed"`
-	KilledByUs    bool   `json:"killed_by_us"`
-	Stdout        string `json:"stdout"`
-	Stderr        string `json:"stderr"`
-	CompileLog    string `json:"compile_log,omitempty"`
-	WallTimeMs    int64  `json:"wall_time_ms"`
-	InternalError string `json:"internal_error,omitempty"`
+	Verdict        string `json:"verdict"`
+	ExitCode       int    `json:"exit_code"`
+	OOMKilled      bool   `json:"oom_killed"`
+	KilledByUs     bool   `json:"killed_by_us"`
+	Stdout         string `json:"stdout"`
+	Stderr         string `json:"stderr"`
+	CompileLog     string `json:"compile_log,omitempty"`
+	WallTimeMs     int64  `json:"wall_time_ms"`               // 宿主机端到端（含 Docker + 编译 + 运行）
+	CompileTimeMs  int64  `json:"compile_time_ms,omitempty"`  // 容器内编译墙钟；Python 为 0
+	RunTimeMs      int64  `json:"run_time_ms"`                // 容器内仅运行段墙钟（与 SANDBOX_TIMEOUT 约束一致）
+	InternalError  string `json:"internal_error,omitempty"`
 }
 
 // RunSandboxCode 在 Docker 沙箱中编译并运行用户代码。
@@ -95,6 +97,8 @@ func (a *App) RunSandboxCode(ctx context.Context, in RunSandboxCodeInput) (RunSa
 		Stderr:        res.Stderr,
 		CompileLog:    res.CompileLog,
 		WallTimeMs:    res.WallTime.Milliseconds(),
+		CompileTimeMs: res.CompileWall.Milliseconds(),
+		RunTimeMs:     res.RunWall.Milliseconds(),
 		InternalError: res.InternalError,
 	}
 	return out, nil

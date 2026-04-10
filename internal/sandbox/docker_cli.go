@@ -226,10 +226,12 @@ func (d *Docker) RunProgram(ctx context.Context, spec ProgramSpec) (ProgramResul
 		return zero, derr
 	}
 
-	stdout, _ := readFileLimited(filepath.Join(tmp, "cpgen_stdout.txt"), maxOut)
-	stderr, _ := readFileLimited(filepath.Join(tmp, "cpgen_stderr.txt"), maxOut)
-	compileLog, _ := readFileLimited(filepath.Join(tmp, "cpgen_compile.log"), maxOut)
+	stdout, _ := readFileLimited(filepath.Join(absWork, "cpgen_stdout.txt"), maxOut)
+	stderr, _ := readFileLimited(filepath.Join(absWork, "cpgen_stderr.txt"), maxOut)
+	compileLog, _ := readFileLimited(filepath.Join(absWork, "cpgen_compile.log"), maxOut)
 
+	runWallMs := readSandboxMsFile(filepath.Join(absWork, "cpgen_run_wall_ms.txt"))
+	compileWallMs := readSandboxMsFile(filepath.Join(absWork, "cpgen_compile_wall_ms.txt"))
 	res := ProgramResult{
 		ExitCode:    exit,
 		OOMKilled:   oom,
@@ -237,6 +239,8 @@ func (d *Docker) RunProgram(ctx context.Context, spec ProgramSpec) (ProgramResul
 		Stderr:      stderr,
 		CompileLog:  compileLog,
 		WallTime:    wall,
+		CompileWall: time.Duration(compileWallMs) * time.Millisecond,
+		RunWall:     time.Duration(runWallMs) * time.Millisecond,
 		KilledByUs:  killed,
 		OutputFiles: map[string][]byte{},
 	}
@@ -252,7 +256,7 @@ func (d *Docker) RunProgram(ctx context.Context, spec ProgramSpec) (ProgramResul
 			res.InternalError = "invalid collect path"
 			return res, nil
 		}
-		p := filepath.Join(tmp, filepath.Clean("/"+rel)[1:])
+		p := filepath.Join(absWork, filepath.Clean("/"+rel)[1:])
 		b, rerr := readFileLimited(p, maxOut)
 		if rerr != nil {
 			if os.IsNotExist(rerr) {
@@ -333,7 +337,10 @@ func (d *Docker) runProgramWithDockerCp(ctx context.Context, wall time.Duration,
 
 	if !useBind {
 		cpCtx := context.Background()
-		for _, name := range []string{"cpgen_stdout.txt", "cpgen_stderr.txt", "cpgen_compile.log"} {
+		for _, name := range []string{
+			"cpgen_stdout.txt", "cpgen_stderr.txt", "cpgen_compile.log",
+			"cpgen_run_wall_ms.txt", "cpgen_compile_wall_ms.txt",
+		} {
 			_ = d.dockerCp(cpCtx, cid+":"+path.Join(containerWork, name), filepath.Join(tmpDir, name))
 		}
 		for _, rel := range collect {
@@ -527,6 +534,39 @@ func readFileLimited(path string, max int64) (string, error) {
 	return buf.String(), nil
 }
 
+// readSandboxMsFile 读取沙箱写入的整型毫秒墙钟；bind mount 在 Docker Desktop 上偶发晚于容器退出落盘，故短重试。
+func readSandboxMsFile(path string) int64 {
+	const attempts = 12
+	const pause = 25 * time.Millisecond
+	for i := 0; i < attempts; i++ {
+		n, present := parseSandboxMsFile(path)
+		if present {
+			return n
+		}
+		if i+1 < attempts {
+			time.Sleep(pause)
+		}
+	}
+	return 0
+}
+
+// parseSandboxMsFile 若文件可读则 present=true（含空文件或非法数字，此时 n=0）；文件不存在则 present=false。
+func parseSandboxMsFile(path string) (n int64, present bool) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0, false
+	}
+	s := strings.TrimSpace(string(b))
+	if s == "" {
+		return 0, true
+	}
+	n, err = strconv.ParseInt(s, 10, 64)
+	if err != nil || n < 0 {
+		return 0, true
+	}
+	return n, true
+}
+
 func classifyVerdict(exit int, oom, killed bool, waitErr error, expected, stdout string) Verdict {
 	if oom {
 		return VerdictMLE
@@ -547,8 +587,9 @@ func classifyVerdict(exit int, oom, killed bool, waitErr error, expected, stdout
 		return VerdictSE
 	}
 	if exit != 0 {
+		// 137/143 常为 SIGKILL/SIGTERM（如 timeout --signal=KILL）；真 OOM 已由 oom 分支处理。
 		if exit == 137 || exit == 143 {
-			return VerdictMLE
+			return VerdictTLE
 		}
 		return VerdictRE
 	}

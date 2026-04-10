@@ -82,7 +82,9 @@ type ProgramResult struct {
 	Stdout        string
 	Stderr        string
 	CompileLog    string
-	WallTime      time.Duration
+	WallTime      time.Duration // 宿主机侧：创建容器到 wait 结束（含编译+运行+Docker 开销）
+	CompileWall   time.Duration // 容器内 g++ 编译墙钟；Python 为 0
+	RunWall       time.Duration // 容器内 timeout 包裹的运行段墙钟（不含编译）
 	OutputFiles   map[string][]byte
 	KilledByUs    bool
 	InternalError string // VerdictSE 时人类可读说明
