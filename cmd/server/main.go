@@ -19,11 +19,14 @@ import (
 
 func main() {
 	cfg := config.Load()
+	lvl := config.SlogLevel(cfg.LogLevel)
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
+		Level:     lvl,
+		AddSource: lvl == slog.LevelDebug,
 	}))
+	slog.SetDefault(log)
 
-	db, err := repository.OpenMySQL(cfg.DatabaseDSN)
+	db, err := repository.OpenMySQL(cfg.DatabaseDSN, lvl)
 	if err != nil {
 		log.Error("database open failed", "err", err)
 		os.Exit(1)
@@ -37,11 +40,12 @@ func main() {
 	sbx := sandbox.Stub{}
 	appSvc := service.New(log, probStore, sbx)
 
-	if cfg.LogLevel != "debug" {
+	if lvl != slog.LevelDebug {
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.New()
 	r.Use(gin.Recovery())
+	r.Use(handler.AccessLog(log))
 	handler.RegisterRoutes(r, appSvc)
 
 	srv := &http.Server{

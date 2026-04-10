@@ -1,8 +1,10 @@
 package config
 
 import (
+	"log/slog"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -10,8 +12,10 @@ import (
 // Config 从环境变量加载；敏感项不入代码库。
 //
 // 配置导入方式：
-//   1) 导出环境变量（HTTP_ADDR、DATABASE_DSN、LOG_LEVEL 等）后启动进程；
-//   2) 或在 backend 目录放置 .env（勿提交），启动时 Load() 会尝试 godotenv.Load() 将其载入环境。
+//  1. 导出环境变量（HTTP_ADDR、DATABASE_DSN、LOG_LEVEL 等）后启动进程；
+//  2. 或在 backend 目录放置 .env（勿提交），启动时 Load() 会尝试 godotenv.Load() 将其载入环境。
+//
+// LOG_LEVEL：debug / info / warn / warning / error（不区分大小写，非法值按 info）。
 //
 // MySQL DATABASE_DSN 示例：
 //
@@ -37,6 +41,22 @@ func getEnv(key, def string) string {
 		return v
 	}
 	return def
+}
+
+// SlogLevel 将 LOG_LEVEL 字符串映射为 slog 级别；无法识别时返回 Info。
+func SlogLevel(s string) slog.Level {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "debug":
+		return slog.LevelDebug
+	case "warn", "warning":
+		return slog.LevelWarn
+	case "error":
+		return slog.LevelError
+	case "info", "":
+		return slog.LevelInfo
+	default:
+		return slog.LevelInfo
+	}
 }
 
 // ParseBoolEnv 供后续特性开关使用。
