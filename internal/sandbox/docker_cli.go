@@ -10,15 +10,12 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"golang.org/x/sync/semaphore"
 )
-
-var safeSandboxPath = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]*(/[a-zA-Z0-9][a-zA-Z0-9_.-]*)*$`)
 
 const (
 	defaultMaxConcurrent = 8
@@ -146,7 +143,7 @@ func (d *Docker) RunProgram(ctx context.Context, spec ProgramSpec) (ProgramResul
 	if _, ok := spec.Files[spec.Entry]; !ok {
 		return ProgramResult{Verdict: VerdictSE, InternalError: "entry not in Files"}, nil
 	}
-	if !safeSandboxPath.MatchString(spec.Entry) {
+	if !safeWorkRelPathRE.MatchString(spec.Entry) {
 		return ProgramResult{Verdict: VerdictSE, InternalError: "invalid entry path"}, nil
 	}
 	if spec.Timeout <= 0 || spec.MemoryMB <= 0 {
@@ -168,7 +165,7 @@ func (d *Docker) RunProgram(ctx context.Context, spec ProgramSpec) (ProgramResul
 		if name == "" || strings.HasPrefix(name, ".") || strings.Contains(name, "..") || filepath.IsAbs(name) {
 			return ProgramResult{Verdict: VerdictSE, InternalError: "invalid file path"}, nil
 		}
-		if !safeSandboxPath.MatchString(name) {
+		if !safeWorkRelPathRE.MatchString(name) {
 			return ProgramResult{Verdict: VerdictSE, InternalError: "invalid file path"}, nil
 		}
 		dst := filepath.Join(tmp, filepath.Clean("/"+name)[1:])
@@ -251,7 +248,7 @@ func (d *Docker) RunProgram(ctx context.Context, spec ProgramSpec) (ProgramResul
 			res.InternalError = "invalid collect path"
 			return res, nil
 		}
-		if !safeSandboxPath.MatchString(rel) {
+		if !safeWorkRelPathRE.MatchString(rel) {
 			res.Verdict = VerdictSE
 			res.InternalError = "invalid collect path"
 			return res, nil

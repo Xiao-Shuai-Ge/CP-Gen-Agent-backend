@@ -10,9 +10,11 @@ import (
 )
 
 type runSandboxRequest struct {
-	Language string `json:"language" binding:"required"`
-	Code     string `json:"code" binding:"required"`
-	Input    string `json:"input"`
+	Language         string   `json:"language" binding:"required"`
+	Code             string   `json:"code" binding:"required"`
+	Input            string   `json:"input"`
+	CollectRelPaths  []string `json:"collect_rel_paths"`
+	ArtifactSubdir   string   `json:"artifact_subdir"`
 }
 
 func runSandboxHandler(app *service.App) gin.HandlerFunc {
@@ -22,13 +24,19 @@ func runSandboxHandler(app *service.App) gin.HandlerFunc {
 			return
 		}
 		out, err := app.RunSandboxCode(c.Request.Context(), service.RunSandboxCodeInput{
-			Language: req.Language,
-			Code:     req.Code,
-			Input:    req.Input,
+			Language:        req.Language,
+			Code:            req.Code,
+			Input:           req.Input,
+			CollectRelPaths: req.CollectRelPaths,
+			ArtifactSubdir:  req.ArtifactSubdir,
 		})
 		if err != nil {
 			if errors.Is(err, service.ErrInvalidArgument) {
 				JSONError(c, http.StatusBadRequest, "invalid_request", err.Error())
+				return
+			}
+			if errors.Is(err, service.ErrArtifactsPersistenceDisabled) {
+				JSONError(c, http.StatusBadRequest, "artifacts_not_configured", "SANDBOX_ARTIFACTS_DIR is not set but artifact_subdir was provided")
 				return
 			}
 			if errors.Is(err, service.ErrSandboxDisabled) {

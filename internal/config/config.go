@@ -28,6 +28,8 @@ type Config struct {
 	// SandboxImage 非空时启用 Docker 沙箱（需本机或挂载 docker.sock 后可用 docker CLI）。
 	SandboxImage         string
 	SandboxMaxConcurrent int64
+	// SandboxArtifactsDir 非空时允许将 RunSandbox 收集的产物写入该宿主机目录下的 artifact_subdir（建议挂载卷持久化）。
+	SandboxArtifactsDir string
 }
 
 func Load() Config {
@@ -39,6 +41,7 @@ func Load() Config {
 		LogLevel:             getEnv("LOG_LEVEL", "info"),
 		SandboxImage:         getEnv("SANDBOX_IMAGE", ""),
 		SandboxMaxConcurrent: getEnvInt64("SANDBOX_MAX_CONCURRENT", 8),
+		SandboxArtifactsDir:  strings.TrimSpace(getEnv("SANDBOX_ARTIFACTS_DIR", "")),
 	}
 }
 

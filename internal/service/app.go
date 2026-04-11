@@ -13,16 +13,17 @@ import (
 
 // App 应用用例层；不依赖 Gin。
 type App struct {
-	log      *slog.Logger
-	problems repository.ProblemStore
-	sbx      sandbox.Sandbox
+	log                 *slog.Logger
+	problems            repository.ProblemStore
+	sbx                 sandbox.Sandbox
+	sandboxArtifactsDir string // 空表示禁止落盘（见 SANDBOX_ARTIFACTS_DIR）
 }
 
-func New(log *slog.Logger, problems repository.ProblemStore, sbx sandbox.Sandbox) *App {
+func New(log *slog.Logger, problems repository.ProblemStore, sbx sandbox.Sandbox, sandboxArtifactsDir string) *App {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &App{log: log, problems: problems, sbx: sbx}
+	return &App{log: log, problems: problems, sbx: sbx, sandboxArtifactsDir: sandboxArtifactsDir}
 }
 
 // HealthStatus 健康检查聚合视图。

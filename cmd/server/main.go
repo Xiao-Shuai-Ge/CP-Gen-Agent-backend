@@ -47,7 +47,7 @@ func main() {
 		sbx = d
 		log.Info("sandbox enabled", "image", cfg.SandboxImage, "max_concurrent", cfg.SandboxMaxConcurrent)
 	}
-	appSvc := service.New(log, probStore, sbx)
+	appSvc := service.New(log, probStore, sbx, cfg.SandboxArtifactsDir)
 
 	if lvl != slog.LevelDebug {
 		gin.SetMode(gin.ReleaseMode)

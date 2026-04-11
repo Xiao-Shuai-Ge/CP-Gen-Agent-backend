@@ -27,14 +27,17 @@ services:
       - "8080:8080"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - sandbox_artifacts:/data/sandbox-artifacts
     environment:
       HTTP_ADDR: ":8080"
       DATABASE_DSN: "cpuser:cppass@tcp(mysql:3306)/cpagent?charset=utf8mb4&parseTime=True&loc=Local"
       SANDBOX_IMAGE: "cp-gen-agent-sandbox:latest"
       SANDBOX_MAX_CONCURRENT: "8"
+      SANDBOX_ARTIFACTS_DIR: "/data/sandbox-artifacts"
     depends_on:
       mysql:
         condition: service_healthy
 
 volumes:
   mysqldata:
+  sandbox_artifacts:
